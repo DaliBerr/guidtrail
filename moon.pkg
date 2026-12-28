@@ -2,11 +2,8 @@ import {
   "moonbitlang/core/json",
 }
 
+pkgtype(kind: "foreign_library")
+
 options(
-  link: {
-    "js": {
-      "exports": [ "audit", "file_kind" ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )
