@@ -1,0 +1,87 @@
+{
+  "schema": "guidtrail/v1",
+  "compared": true,
+  "summary": {
+    "assets": 4,
+    "metadata": 4,
+    "objects": 3,
+    "links": 4,
+    "in_scope": 2,
+    "checked_ids": 2,
+    "outside": 1,
+    "outside_groups": 1,
+    "ignored": 0,
+    "incomplete": 0,
+    "baseline_incomplete": 0,
+    "errors": 1,
+    "warnings": 1,
+    "notes": 0,
+    "omitted": 0,
+    "group_count": 1
+  },
+  "findings": [
+    {
+      "level": "error",
+      "code": "lost-guid",
+      "file": "Assets/Art/Wake.mat",
+      "line": 5,
+      "guid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "file_id": "2800000",
+      "owner": "2100000",
+      "previous": "Assets/Art/Sea.png",
+      "related": [],
+      "detail": "",
+      "via": [
+        {
+          "file": "Assets/Parts/Beacon.prefab",
+          "line": 5
+        },
+        {
+          "file": "Assets/Port.unity",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "level": "warning",
+      "code": "replaced-guid",
+      "file": "Assets/Art/Sea.png",
+      "line": 0,
+      "guid": "ffffffffffffffffffffffffffffffff",
+      "file_id": "",
+      "owner": "",
+      "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "related": [],
+      "detail": "",
+      "via": []
+    }
+  ],
+  "unknown": [
+    {
+      "guid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "site": {
+        "file": "Assets/Port.unity",
+        "line": 6
+      },
+      "uses": 1
+    }
+  ],
+  "checks": [
+    {
+      "code": "lost-guid",
+      "target": "Assets/Art/Sea.png",
+      "guid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "file_id": "",
+      "reports": 1,
+      "affected_files": 1,
+      "scene_count": 1,
+      "scenes": [
+        "Assets/Port.unity"
+      ],
+      "sample": {
+        "file": "Assets/Art/Wake.mat",
+        "line": 5
+      }
+    }
+  ]
+}

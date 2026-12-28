@@ -1,0 +1,68 @@
+# Verification notes · 2026-12-28
+
+All checks below concern the static scanner. OpenAI Codex executed them on Windows. The DOM tests simulate directory selection. No browser layout check, hardware device test, Unity Editor import, Play Mode test or external review is implied.
+
+## Toolchain and build
+
+- MoonBit `moonc v1.0.0-rc3+59b6157b9` (2026-12-22), `moon 0.1.20261218`, Node `24.14.0`.
+- Windows SDK ZIP SHA-256 `185e2d51d0e8f64fbd08b78927f5f3ef10c88b7207adcb3771ecd3222edae1b2` was matched against the distributor's checksum. The separately downloaded MoonBit core ZIP measured `c296c4cc51ad9f683c655687c7675af5aee628d781f499fe08b64330d9dc01ff` locally. That second value has no independent checksum confirmation.
+- The standalone builds use the release JS target, including license and notice text. No Unity sample files or runtime npm packages are included. A newer compiler can change emitted bytes. The packaging script checks the expected module layout.
+
+```sh
+moon fmt --check
+moon check --target js --deny-warn
+npm test
+node tests/scale.mjs
+```
+
+`npm test` runs both MoonBit targets, rebuilds both single files and runs CLI tests on the modular host. To check the portable CLI instead, set `GUIDTRAIL_TEST_CLI` to the absolute path of `docs/cli.mjs` before invoking `node --test tests/cli.test.mjs`.
+
+| Test surface | Result |
+| --- | --- |
+| MoonBit libraries | 28 tests on JS, the same 28 on Wasm GC. Includes exact Int64 IDs, comments, wrapped pointers, malformed input, cycles and truncation. |
+| Node CLI | 7 integration groups, including a real nested temporary Git repository with different staged and unstaged contents, Unicode paths, bad encodings, junctions and exit codes. |
+| DOM | 5 synthetic groups plus 1 optional field comparison. Tests four sample reports, language switch, privacy, selection fallback, paging, hostile file names, cancellation and incomplete input. |
+| Bounded load | Two 10,000-file synthetic snapshots. 5,000 assets, 10,000 links in each, 5,000 outside groups in the candidate. A single replaced target produces 4,801 errors and 1 warning. The detail list omits 2,802 entries. The priority list still counts all 4,801 errors in one group. |
+
+One run of the load test took 670 ms to generate and read both snapshots and 756 ms to compare them. Node reported peak RSS of 235 MiB. These are local observations with generated data in memory. Disk I/O, a different engine or more complex files can change those figures.
+
+## Independent cross-check on a public project
+
+[Unity Robotics Hub, PickAndPlaceProject](https://github.com/Unity-Technologies/Unity-Robotics-Hub/tree/b8d1e1d4c76c9ce75fc145cdbf55a9072cc77364/tutorials/pick_and_place/PickAndPlaceProject) was read from its pinned revision. No sample scripts ran. Only the `Assets` directory is needed.
+
+```sh
+git clone --filter=blob:none --no-checkout https://github.com/Unity-Technologies/Unity-Robotics-Hub.git ../robotics-fixture
+git -C ../robotics-fixture sparse-checkout init --cone
+git -C ../robotics-fixture sparse-checkout set tutorials/pick_and_place/PickAndPlaceProject/Assets
+git -C ../robotics-fixture checkout --detach b8d1e1d4c76c9ce75fc145cdbf55a9072cc77364
+node tests/field.mjs ../robotics-fixture/tutorials/pick_and_place/PickAndPlaceProject
+node docs/cli.mjs --base HEAD ../robotics-fixture/tutorials/pick_and_place/PickAndPlaceProject --json
+```
+
+The commands above use a separate sibling directory. The first checkout requires Internet access. The scanner reads the checkout locally.
+
+1. An independent, deliberately narrow regular expression in [tests/field.mjs](../tests/field.mjs) extracts the pointer forms used in this fixture. It agrees on the file, line, decimal file ID and GUID of every non-null pointer. It separately checks header counts and root metadata.
+2. The reference snapshot has 171 files, 76 assets, 95 paired metadata entries including folders, five scenes and 953 headers. Of 2,030 pointers, 1,268 are local to a file, 643 have a unique in-scope GUID and 119 point to 14 outside GUIDs. There were zero blocking findings or warnings on this snapshot. Only 5,199,799 payload bytes needed decoding.
+3. For each of 42 referenced owner identities in turn, the script changes one metadata GUID **in memory**. All 643 expected reference sites across the trials are identified, 22 with a nonempty upstream path. In 42 separate path-only move trials, moving the sidecar with the asset yields one move per trial and no blocking errors.
+4. A separate forward walk starting at each scene agrees with the reverse traversal on the number of scenes per replacement trial, totaling 62 scene-to-target pairs.
+5. The DOM adapter received the same files in opposite orders as directory selections. The downloaded JSON matched the CLI comparison of the local checkout against its Git commit, including the outside list.
+
+These checks validate this fixture and the stated mutations. They cannot establish accuracy for every Unity version, custom asset pipeline, or valid YAML form. In particular, observed outside links have not been independently resolved against packages.
+
+## Optional offline DOM checks
+
+With Node 24, install `jsdom@27.4.0` in a separate test directory and point `NODE_PATH` at its `node_modules`. For example, from PowerShell in this repository after building the release files, run the following. npm needs network access only for dependency installation.
+
+```powershell
+npm install --prefix .test/dom --ignore-scripts --no-fund --no-audit jsdom@27.4.0
+$env:NODE_PATH = (Resolve-Path .test/dom/node_modules).Path
+node --test tests/window.cjs
+$env:GUIDTRAIL_FIELD = (Resolve-Path ../robotics-fixture/tutorials/pick_and_place/PickAndPlaceProject).Path
+node --test tests/window.cjs
+```
+
+The harness denies resource loads and checks for unexpected fetches. The HTML has a restrictive content security policy, uses text nodes for report data and offers an explicit local JSON download. jsdom does not enforce browser CSP, render physical layouts, or operate an OS folder dialog.
+
+## Development trail
+
+[Plan](https://github.com/DaliBerr/guidtrail/commit/d9cea00) → [reader](https://github.com/DaliBerr/guidtrail/commit/1b303d2) → [comparison](https://github.com/DaliBerr/guidtrail/commit/e6815c6) → [Git and field verification](https://github.com/DaliBerr/guidtrail/commit/0261c05) → [offline hosts](https://github.com/DaliBerr/guidtrail/commit/49209c6) → [grouping PR](https://github.com/DaliBerr/guidtrail/pull/1).
