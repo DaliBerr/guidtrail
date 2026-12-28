@@ -53,6 +53,9 @@ test('all examples, chain, high ID fidelity, language, unknown scope and downloa
   const {w,d,get,click,download,close}=setup();
   assert.equal(get('report').hidden,false);
   assert.match(get('detail').textContent,/旧资源/);
+  assert.ok(!get('priorities').hidden);
+  assert.match(get('clusters').textContent,/Assets\/Art\/Sea\.png/);
+  assert.match(get('clusters').textContent,/1 个关联场景/);
   assert.deepEqual([...d.querySelectorAll('li code')].map(e=>e.textContent),
     ['Assets/Art/Wake.mat:5','Assets/Parts/Beacon.prefab:5','Assets/Port.unity:5']);
   click('.copy');await Promise.resolve();assert.equal(w.getSelection().toString(),'Assets/Art/Wake.mat:5');
@@ -88,6 +91,8 @@ test('render file names as text, filter and page independently',async()=>{
   select('after',[file('Assets/<img src=x>.cs','',false),...Array.from({length:42},(_,i)=>file('Assets/Art'+i+'.png','',false))]);
   click('#run');await settle(get);
   assert.equal((await download()).r.summary.errors,43);
+  assert.equal(get('clusters').children.length,10);
+  assert.match(get('priorityTitle').textContent,/43 groups/);
   assert.equal(d.querySelectorAll('#items button').length,10);click('#pages button:last-child');
   assert.match(get('pages').textContent,/2 \/ 5/);
   get('search').value='src=x';get('search').dispatchEvent(new w.Event('input'));

@@ -33,6 +33,11 @@
   <section id="report" hidden>
     <div class="caption"><h3 id="mode"></h3><span id="totals"></span></div>
     <div id="metrics"></div>
+    <details id="priorities" class="box" hidden>
+      <summary id="priorityTitle"></summary>
+      <p data-t="groupsTip"></p>
+      <div id="clusters"></div>
+    </details>
     <div id="limits" hidden></div>
     <section class="box split">
       <div class="list">

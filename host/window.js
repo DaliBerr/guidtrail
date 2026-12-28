@@ -45,7 +45,8 @@ function resetFilter(){
 }
 function dispose(){
   report=null;shown=[];retrieved=[];demo='';resetFilter();
-  for(const id of ['items','detail','metrics','totals','pages','limits','mode'])get(id).replaceChildren();
+  for(const id of ['items','detail','metrics','totals','pages','limits','mode','clusters','priorityTitle'])get(id).replaceChildren();
+  get('priorities').open=false;
 }
 function reset(){
   const was=reading;
@@ -66,6 +67,18 @@ function localize(){
 }
 function draw(){
   const s=report.summary;
+  get('priorities').hidden=!s.group_count;
+  get('priorityTitle').textContent=en?`Where to start · ${s.errors} errors in ${s.group_count} groups`:
+    `优先检查 · ${s.errors} 条错误归为 ${s.group_count} 组`;
+  const clusters=get('clusters');clusters.replaceChildren();
+  for(const group of report.checks){
+    const spot=child(clusters,'section');
+    child(spot,'strong',group.target+(group.file_id?' #'+group.file_id:''));
+    child(spot,'small',titleOf(group)+(en?
+      ` · ${group.reports} error(s) · ${group.affected_files} direct source(s) · ${group.scene_count} linked scene(s)`:
+      ` · ${group.reports} 条错误 · ${group.affected_files} 个直接来源 · ${group.scene_count} 个关联场景`));
+    if(group.scenes.length)child(spot,'code',group.scenes.join(' · ')+(group.scene_count>group.scenes.length?' …':''));
+  }
   get('mode').textContent=demo?tr('demo')+' / '+tr(demo):tr(report.compared?'modeBoth':'modeOne');
   get('totals').textContent=en?`${s.assets} assets · ${s.metadata} linked metadata · ${s.objects} objects · ${s.links} pointers`:
     `${s.assets} 个资源 · ${s.metadata} 份配对元数据 · ${s.objects} 个对象 · ${s.links} 处引用`;
