@@ -2,6 +2,8 @@
 package "DaliBerr/guidtrail"
 
 // Values
+pub fn audit(String, String) -> String
+
 pub fn file_kind(String) -> String
 
 pub fn scan(String, String, String) -> String
