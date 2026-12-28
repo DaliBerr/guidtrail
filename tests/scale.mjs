@@ -32,6 +32,9 @@ assert.equal(r.summary.errors,size-end+1);
 assert.equal(r.summary.warnings,1);
 assert.equal(r.findings.length,2000);
 assert.equal(r.summary.omitted,size-end+2-2000);
+assert.equal(r.summary.group_count,1);
+assert.equal(r.checks[0].reports,size-end+1);
+assert.equal(r.checks[0].scene_count,1);
 assert.equal(r.findings.filter(e=>e.via.length===8).length,1);
 console.log(JSON.stringify({assets:size,eachSnapshotFiles:size*2,links:size*2,errors:r.summary.errors,
   omitted:r.summary.omitted,readBothMs:Math.round(done-started),compareMs:Math.round(performance.now()-done),

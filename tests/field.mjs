@@ -64,6 +64,26 @@ for(const [path,refs] of reference){
 }
 assert.equal(outside,report.summary.outside);
 assert.equal(inScope,report.summary.in_scope);
+// Independent forward traversal per scene, instead of the core's reverse
+// traversal per error group. Record the GUIDs each scene uses transitively.
+const perScene=[];
+for(const name of reference.keys()){
+  if(!name.endsWith('.unity'))continue;
+  const found=new Set(),pending=[name],visited=new Set();
+  while(pending.length){
+    const key=pending.pop();
+    if(visited.has(key))continue;
+    visited.add(key);
+    for(const k of [key,key+'.meta']){
+      for(const [, ,g] of reference.get(k)||[]){
+        if(!g||!meta.has(g))continue;
+        found.add(g);pending.push(meta.get(g));
+      }
+    }
+  }
+  perScene.push(found);
+}
+let linkedScenes=0;
 for(const [g,expected] of observed){
   const target=meta.get(g), fake='Assets/Probe/'+target.slice(7);
   const old=entries.find(x=>x.path===target+'.meta');
@@ -75,6 +95,11 @@ for(const [g,expected] of observed){
   const missing=diff.findings.filter(e=>e.code==='lost-guid');
   assert.deepEqual(missing.map(e=>JSON.stringify([e.file,e.line,e.file_id])).sort(),expected.sort());
   assert.equal(diff.summary.errors,expected.length);
+  assert.equal(diff.summary.group_count,1);
+  const reachable=perScene.filter(set=>set.has(g)).length;
+  assert.equal(diff.checks[0].scene_count,reachable);
+  assert.equal(diff.checks[0].reports,expected.length);
+  linkedScenes+=reachable;
   assert.equal(diff.summary.warnings,1);
   assert.ok(missing.every(e=>e.guid===g&&e.previous===target));
   assert.equal(diff.summary.outside,outside);
@@ -90,4 +115,4 @@ for(const [g,expected] of observed){
 }
 assert.ok(targets&&lost);
 console.log(JSON.stringify({scenes,...c.size(),headers,pointers,local,inScope,outside,targets,lost,chains,
-  moves:targets,originalErrors:report.summary.errors,originalWarnings:report.summary.warnings}));
+  moves:targets,linkedScenes,originalErrors:report.summary.errors,originalWarnings:report.summary.warnings}));

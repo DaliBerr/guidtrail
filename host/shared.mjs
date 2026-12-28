@@ -95,6 +95,12 @@ export function plain(r){
     'GuidTrail  |  '+(r.compared?'comparison':'one snapshot')+'  |  '+x.assets+' files, '+x.links+' pointers',
     x.errors+' error(s), '+x.warnings+' warning(s), '+x.notes+' note(s), '+x.outside+' outside both scopes',
   ];
+  if(x.group_count)lines.push('','Inspect first (showing '+r.checks.length+' of '+x.group_count+' error groups)');
+  for(const g of r.checks){
+    lines.push('  '+g.code+'  '+g.target+(g.file_id?' #'+g.file_id:'')+'  |  '+g.reports+' error(s), '+
+      g.affected_files+' direct source(s), '+g.scene_count+' linked scene(s)');
+    if(g.scenes.length)lines.push('    '+g.scenes.join(', ')+(g.scene_count>g.scenes.length?' …':''));
+  }
   for(const item of r.findings){
     const place=item.file+(item.line?':'+item.line:'');
     lines.push('',item.level.toUpperCase()+'  '+item.code+'  '+place,

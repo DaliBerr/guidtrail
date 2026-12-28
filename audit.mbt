@@ -16,6 +16,7 @@ priv struct Summary {
   warnings : Int32
   notes : Int32
   omitted : Int32
+  group_count : Int32
 }
 
 ///|
@@ -26,6 +27,7 @@ priv struct Report {
   summary : Summary
   findings : Array[Event]
   unknown : Array[Outside]
+  checks : Array[Check]
 }
 
 ///|
@@ -76,6 +78,7 @@ fn compare_rows(
       (priority(b.level), b.file, b.line, b.code, b.guid, b.file_id),
     )
   })
+  let (group_count, checks) = priorities(after, graph, events)
   let findings : Array[Event] = []
   for e in events {
     if findings.length() >= 2000 {
@@ -104,6 +107,7 @@ fn compare_rows(
     warnings,
     notes,
     omitted: events.length() - findings.length(),
+    group_count,
   }
   let outside = graph.outside.values().to_array()
   outside.sort_by(fn(a, b) {
@@ -120,7 +124,14 @@ fn compare_rows(
     }
     unknown.push(o)
   }
-  { schema: "guidtrail/v1", compared, summary: stats, findings, unknown, }
+  {
+    schema: "guidtrail/v1",
+    compared,
+    summary: stats,
+    findings,
+    unknown,
+    checks,
+  }
 }
 
 ///|

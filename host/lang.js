@@ -1,4 +1,5 @@
 const uiWords={
+  groupsTip:['按错误数量降序列出前 10 组，含被折叠的错误。每组展示最多 4 个通过静态引用能追到的场景。请在 Unity 中核对实际影响。','Top 10 groups by error count, including omitted errors. Up to 4 reachable scenes per group are named. Check actual impact in Unity.'],
   local:['仅本机读取','Local only'],heading:['Unity 资源引用预检','Check Unity references before merging'],
   lede:['比较两版 Assets。从消失的资源，查到仍然使用它的材质、预制件和场景。','Compare two Assets folders. Follow a lost reference back to the material, prefab or scene that still uses it.'],
   export:['导出 JSON ↓','Save JSON ↓'],before:['旧版 · 可选','Before · optional'],after:['候选版','After'],
