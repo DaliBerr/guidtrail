@@ -1,0 +1,12 @@
+import {
+  "moonbitlang/core/json",
+}
+
+options(
+  link: {
+    "js": {
+      "exports": [ "audit", "file_kind" ],
+      "format": "esm",
+    },
+  },
+)
