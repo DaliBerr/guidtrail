@@ -38,7 +38,9 @@ node guidtrail.mjs --staged ./Project
 | 一个目录 | 无 | 目录里的文件 |
 | 两个目录 | 第一份目录 | 第二份目录 |
 | `--base HEAD~1` 或 `--base main` | 本地已有的提交 | 当前磁盘内容，含未跟踪文件 |
-| `--staged` | HEAD | Git 索引中将要提交的内容，忽略未暂存改动 |
+| `--staged` | HEAD，首次提交或项目首次加入时仅查索引 | Git 索引中将要提交的内容，忽略未暂存改动 |
+
+使用 `--staged` 时，若当前分支还没有首个提交，或 HEAD 还没有此项目的资源，就检查已暂存的单个快照。JSON 中的 `compared` 为 `false`。没有暂存资源时仍报 `empty-input`。显式指定 `--base` 时必须有有效的基准版本和资源。
 
 退出码 `0` 代表没有阻断项，`1` 代表发现错误，`2` 代表命令或输入失败。`--strict` 也会因提醒或范围外引用返回 `1`，含外部包的项目请慎用。`--json` 输出 `guidtrail/v1`，命令失败时标准错误输出含 `failure` 的对象。`--max-mib 16` 可调单个文本读取上限，允许 1–64 MiB。使用 Git 模式请采用完整的本地检出并保留可读取的历史对象，无法解析的提交、冲突中的索引或目录内的符号链接会停止执行。
 
@@ -91,4 +93,4 @@ node tests/scale.mjs
 
 ## English quick start
 
-GuidTrail is a local, read-only preflight for Unity assets. [Open the English demo](https://daliberr.github.io/guidtrail/#en) or download the two standalone builds. Try `node guidtrail.mjs --example loss`, then `--example move`. Use `--staged .` in an existing repository to compare HEAD to the Git index. Exit codes are 0 for no blocking findings, 1 for findings, and 2 for input or execution failures. Unknown package IDs stay separate. Use Unity to confirm the impact. This original Apache-2.0 project was designed, implemented, tested and documented with autonomous OpenAI Codex assistance.
+GuidTrail is a local, read-only preflight for Unity assets. [Open the English demo](https://daliberr.github.io/guidtrail/#en) or download the two standalone builds. Try `node guidtrail.mjs --example loss`, then `--example move`. Use `--staged .` to compare HEAD to the Git index. A branch without a first commit or a project with no assets at HEAD gets an index-only check (`compared: false`). Exit codes are 0 for no blocking findings, 1 for findings, and 2 for input or execution failures. Unknown package IDs stay separate. Use Unity to confirm the impact. This original Apache-2.0 project was designed, implemented, tested and documented with autonomous OpenAI Codex assistance.

@@ -13,7 +13,8 @@ const usage = `GuidTrail   Read-only checks of Unity text assets and their metad
 
 Use a project directory or its Assets directory. Two paths compare independent
 snapshots. --base compares a local commit with files on disk. --staged compares
-HEAD with the Git index. Run these commands on a complete local checkout.
+HEAD with the Git index. On a new branch without HEAD or when adding this
+project's first assets it checks the index alone. Use a complete local checkout.
 --example accepts loss, move, duplicate or object. It never writes files.
 --json emits guidtrail/v1. --strict fails on warnings and unknown GUIDs too.
 --max-mib N sets a per-file text limit of 1–64 MiB (default 8).
@@ -73,17 +74,32 @@ function readFolder(input,limit){
   }
   return c.finish();
 }
-function git(root,args,input){
+function git(root,args,input,missingOK=false){
   const child=spawnSync('git',['--no-replace-objects','--no-optional-locks','-c','core.fsmonitor=false','-C',root,...args],{
     input,windowsHide:true,maxBuffer:96*1024*1024,timeout:60000,
     env:{...process.env,GIT_NO_LAZY_FETCH:'1',GIT_TERMINAL_PROMPT:'0'},
   });
+  if(missingOK&&!child.error&&child.status===1&&!child.stderr.length)return null;
   if(child.error||child.status!==0)throw Error('git-read');
   return child.stdout;
 }
 function text(bytes){
   try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
   catch{throw Error('git-path-encoding');}
+}
+// Only a symbolic HEAD pointing to an absent branch is an unborn branch.
+// Never discard an unreadable commit, a detached HEAD or a failed Git process.
+function indexBaseline(root){
+  const oid=git(root,['rev-parse','--quiet','--verify','--end-of-options','HEAD^{commit}'],undefined,true);
+  if(oid!==null){
+    const hash=text(oid).trim();
+    if(!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(hash))throw Error('git-read');
+    return hash;
+  }
+  const ref=text(git(root,['symbolic-ref','--quiet','HEAD'])).trim();
+  if(!ref.startsWith('refs/heads/')||git(root,['show-ref','--verify','--quiet','--',ref],undefined,true)!==null)
+    throw Error('git-read');
+  return null;
 }
 function records(root,commit){
   let raw;
@@ -105,9 +121,14 @@ function records(root,commit){
     return {path,id};
   });
 }
-function readGit(input,ref,limit){
+function readGit(input,ref,limit,initial=false){
   const root=rootOf(input), c=collector(limit);
+  if(initial){
+    ref=indexBaseline(root);
+    if(ref===null)return '';
+  }
   const list=records(root,ref);
+  if(initial&&!list.length)return '';
   if(!list.length||list.length>capacity.files)throw Error(list.length?'file-limit':'empty-input');
   const sizes=text(git(root,['cat-file','--batch-check'],list.map(v=>v.id+'\n').join(''))).trim().split('\n');
   if(sizes.length!==list.length)throw Error('git-size');
@@ -140,7 +161,8 @@ function readGit(input,ref,limit){
 function execute(flags){
   if(flags.demo)return example(flags.demo);
   const [first,second]=flags.dirs;
-  const before=flags.base||flags.staged?readGit(first,flags.base||'HEAD',flags.limit):
+  const before=flags.staged?readGit(first,null,flags.limit,true):
+    flags.base?readGit(first,flags.base,flags.limit):
     second?readFolder(first,flags.limit):'';
   const after=flags.staged?readGit(first,null,flags.limit):readFolder(second||first,flags.limit);
   return compare(before,after);

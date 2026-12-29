@@ -94,6 +94,47 @@ test('commit to disk and staged version are distinct in a nested project',()=>{
   assert.equal(readFileSync(target,'utf8'),meta(id));
   assert.equal(cli(['--base','not-an-existing-commit',p],2).failure,'git-read');
 });
+test('first commit scans the staged snapshot, never the later worktree',()=>{
+  const p=sample('unborn project');
+  git(p,'init','--quiet','-b','main');
+  assert.equal(cli(['--staged',p],2).failure,'empty-input');
+  git(p,'add','Assets');
+  const target=join(p,'Assets/Art/灯.glb.meta');
+  put(target,meta(another));
+  const pending=git(p,'status','--porcelain=v1');
+  const stage=cli(['--staged','--strict',p]);
+  assert.equal(stage.compared,false);
+  assert.equal(stage.summary.in_scope,1);
+  assert.equal(stage.summary.outside,0);
+  assert.equal(cli([p]).summary.outside,1);
+  assert.equal(cli(['--base','HEAD',p],2).failure,'git-read');
+  assert.equal(git(p,'status','--porcelain=v1'),pending);
+  assert.equal(readFileSync(target,'utf8'),meta(another));
+  git(p,'add','Assets');
+  assert.equal(cli(['--staged','--strict',p],1).summary.outside,1);
+});
+test('a project added to an existing repository starts without a baseline',()=>{
+  const p=sample('history/新工程'),root=dirname(p);
+  git(root,'init','--quiet','-b','trunk');
+  put(join(root,'readme.txt'),'A history without Unity assets');
+  git(root,'add','readme.txt');
+  git(root,'commit','-qm','Before the project existed');
+  git(root,'add','新工程/Assets');
+  const first=cli(['--staged',p]);
+  assert.equal(first.compared,false);
+  assert.equal(first.summary.in_scope,1);
+  assert.equal(cli(['--base','HEAD',p],2).failure,'empty-input');
+  git(root,'commit','-qm','Initial assets');
+  assert.equal(cli(['--staged',p]).compared,true);
+});
+test('unreadable HEAD is never treated as an unborn branch',()=>{
+  // An existing reference with a missing object must fail closed.
+  const p=sample('damaged object database');
+  git(p,'init','--quiet','-b','main');
+  git(p,'add','Assets');
+  put(join(p,'.git/refs/heads/main'),'f'.repeat(40)+'\n');
+  assert.equal(cli(['--staged',p],2).failure,'git-read');
+});
 test('coverage distinguishes unreadable encodings, large assets, binary and LFS',()=>{
   const root=sample('coverage'), a=join(root,'Assets');
   const cases=[['encoding',Buffer.from([255,254,1])],['binary',Buffer.from([9,0,9])],
