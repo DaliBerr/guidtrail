@@ -1,4 +1,14 @@
-# Verification notes · 2026-12-28
+# Verification notes
+
+## 2026-12-29 · Index and block references
+
+The CLI now distinguishes an unborn branch from a broken Git object and checks a new project's staged snapshot before it has a baseline. Tests also cover a nested project in an existing checkout, a missing object and an unstaged edit that disagrees with the index.
+
+An indented pointer reports the physical line of `fileID`. Tests exercise reversed field order, lists, comments, quoted prose, metadata, multiple object headers and signed 64-bit IDs. Ambiguous maps get a coverage warning. The old reader failed five dedicated cases, including a changed texture that produced zero errors. The revised reader reported the lost target at the expected line.
+
+OpenAI Codex ran 33 tests on each of JS and Wasm GC, 11 CLI groups on each of the modular and standalone builds, and six DOM groups including the optional Robotics Hub comparison. The field checks below again found all 643 injected losses, 42 moves and 62 scene relationships. This is static analysis. No Unity Editor import or Play Mode test was performed.
+
+## 2026-12-28 · Original v0.1.0 baseline
 
 All checks below concern the static scanner. OpenAI Codex executed them on Windows. The DOM tests simulate directory selection. No browser layout check, hardware device test, Unity Editor import, Play Mode test or external review is implied.
 

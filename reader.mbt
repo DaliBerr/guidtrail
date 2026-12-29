@@ -194,6 +194,7 @@ fn parse_file(path : String, source : String, state : String) -> Fact {
     return blank(path, kind, status="unsupported")
   }
   let r = reader()
+  let block = block_pointer()
   let anchors : Array[String] = []
   let index : Map[String, Bool] = Map([])
   let mut id = ""
@@ -220,6 +221,7 @@ fn parse_file(path : String, source : String, state : String) -> Fact {
       conflict = true
     }
     if r.quote == ' ' && r.depth == 0 {
+      block.step(r, line, clean, number)
       if kind == "meta" {
         if line.strip_prefix("guid:") is Some(value) {
           declarations += 1
@@ -253,6 +255,7 @@ fn parse_file(path : String, source : String, state : String) -> Fact {
     }
     r.flow(line, number)
   }
+  block.finish(r)
   if conflict {
     return blank(path, kind, status="conflict")
   }

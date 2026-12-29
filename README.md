@@ -1,6 +1,6 @@
 # GuidTrail · Unity 资源引用预检
 
-[打开演示](https://daliberr.github.io/guidtrail/) · [English demo](https://daliberr.github.io/guidtrail/#en) · [单文件下载](https://github.com/DaliBerr/guidtrail/releases/tag/v0.1.0) · [样例报告](docs/loss.json) · [验证记录](docs/verification.md)
+[打开演示](https://daliberr.github.io/guidtrail/) · [English demo](https://daliberr.github.io/guidtrail/#en) · [当前网页包](https://raw.githubusercontent.com/DaliBerr/guidtrail/main/docs/index.html) · [当前命令行](https://raw.githubusercontent.com/DaliBerr/guidtrail/main/docs/cli.mjs) · [样例报告](docs/loss.json) · [验证记录](docs/verification.md)
 
 一张纹理在主分支还能用，合并后路径没变，材质却空了。怎么在打开 Unity 前定位原因？
 
@@ -13,7 +13,7 @@ Port.unity:5 → Parts/Beacon.prefab:5 → Art/Wake.mat:5 → Art/Sea.png
 
 ## 一分钟试用
 
-1. 打开上方演示，或下载 `GuidTrail.html` 后断网打开。默认样例显示一条旧引用和一条同路径换 GUID 的提醒。点击「优先检查」查看目标和受影响的场景。
+1. 打开上方演示，或将当前网页包另存为 `GuidTrail.html` 后断网打开。默认样例显示一条旧引用和一条同路径换 GUID 的提醒。点击「优先检查」查看目标和受影响的场景。
 2. 切换到「连同 .meta 移动」。引用仍然成立，移动记录会保留。再试「子对象丢失」，观察 `9007199254740993` 与 `9007199254740992` 的区别。
 3. 选择自己两个版本的 `Assets`，点击「开始检查」。只选候选版可检查遗失的元数据、重复 GUID、合并冲突等结构问题。若浏览器不支持选择目录，请用命令行版。
 4. 先看错误，再核对提醒与「范围外」。打开相关场景验证。工具不会自动改动项目。
@@ -22,7 +22,7 @@ Port.unity:5 → Parts/Beacon.prefab:5 → Art/Wake.mat:5 → Art/Sea.png
 
 ## 命令行
 
-用 Node.js 20 或更高版本直接运行发布包中的 `guidtrail.mjs`。无需安装 npm 包。仓库里的同一文件位于 `docs/cli.mjs`。输入目录可以是项目根目录或其 `Assets`。
+将上面的当前命令行文件另存为 `guidtrail.mjs`，用 Node.js 20 或更高版本运行。无需安装 npm 包。也可在仓库中直接运行 `node docs/cli.mjs`。首个 [v0.1.0 发布包](https://github.com/DaliBerr/guidtrail/releases/tag/v0.1.0) 未包含首次提交检查和分行引用支持。输入目录可以是项目根目录或其 `Assets`。
 
 ```sh
 node guidtrail.mjs --example loss
@@ -77,11 +77,15 @@ node tests/scale.mjs
 
 | 模块 | 实际工作 |
 | --- | --- |
-| [facts.mbt](facts.mbt)、[reader.mbt](reader.mbt) | 路径和扩展名策略、根 GUID、对象头、常见花括号引用与原始行号。 |
+| [facts.mbt](facts.mbt)、[reader.mbt](reader.mbt)、[block.mbt](block.mbt) | 路径和扩展名策略、根 GUID、对象头、花括号及分行引用、原始行号。 |
 | [catalog.mbt](catalog.mbt)、[impact.mbt](impact.mbt) | 建立唯一归属索引、比较对象、保留外部引用、从所有场景同时广度优先搜索。 |
 | [priorities.mbt](priorities.mbt)、[audit.mbt](audit.mbt) | 错误归并、反向求可达场景、确定报告次序与数量上限、构建 JSON。 |
 | [host/](host/) | 文件和 Git 访问、容量检查、双语界面、示例和结果展示。 |
 | [tools/pack.mjs](tools/pack.mjs) | 将同一份 MoonBit JS 产物与许可声明分别嵌入两个文件。 |
+
+## 支持的引用写法
+
+同一个对象引用可以写成 `{fileID: 2800000, guid: …, type: 3}`，也可以把字段分行写在一个缩进块或列表项中。分行形式报告 `fileID` 所在的行。只接收一个 `fileID` 和可选的 `guid`、`type`，保留 64 位对象编号。遇到重复字段、无效编号、错误缩进或混入无关字段的可疑引用，检查结果会标记覆盖不足。请人工核对这些行。示例可见[引用读取测试](block_wbtest.mbt)。
 
 ## 边界与来源
 
@@ -93,4 +97,4 @@ node tests/scale.mjs
 
 ## English quick start
 
-GuidTrail is a local, read-only preflight for Unity assets. [Open the English demo](https://daliberr.github.io/guidtrail/#en) or download the two standalone builds. Try `node guidtrail.mjs --example loss`, then `--example move`. Use `--staged .` to compare HEAD to the Git index. A branch without a first commit or a project with no assets at HEAD gets an index-only check (`compared: false`). Exit codes are 0 for no blocking findings, 1 for findings, and 2 for input or execution failures. Unknown package IDs stay separate. Use Unity to confirm the impact. This original Apache-2.0 project was designed, implemented, tested and documented with autonomous OpenAI Codex assistance.
+GuidTrail is a local, read-only preflight for Unity assets. [Open the English demo](https://daliberr.github.io/guidtrail/#en) or save the current `docs/index.html` and `docs/cli.mjs` as `GuidTrail.html` and `guidtrail.mjs`. The v0.1.0 archive predates block references and first-commit checks. Try `node guidtrail.mjs --example loss`, then `--example move`. Use `--staged .` to compare HEAD to the Git index. A branch without a first commit or a project with no assets at HEAD gets an index-only check (`compared: false`). Exit codes are 0 for no blocking findings, 1 for findings, and 2 for input or execution failures. Unknown package IDs stay separate. Use Unity to confirm the impact. This original Apache-2.0 project was designed, implemented, tested and documented with autonomous OpenAI Codex assistance.

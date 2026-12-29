@@ -68,6 +68,25 @@ test('two directories, project or Assets, preserve Unicode, detect changed IDs',
   assert.equal(pair.findings[0].previous,'Assets/Art/灯.glb');
   assert.equal(JSON.stringify(pair).includes('fileFormatVersion'),false);
 });
+test('block pointers match flow pointers and retain the correct physical line',()=>{
+  const base=sample('before block'), after=sample('after block',another);
+  const scenePath=join(after,'Assets/海 港.unity');
+  const report=cli([base,after],1);
+  const block=scene.slice(0,scene.indexOf('  ref:'))+
+    '  ref:\n    guid: '+id+'\n    type: 3\n    fileID: 1  # texture\n';
+  put(scenePath,'\uFEFF'+block.replaceAll('\n','\r\n'));
+  const r=cli([base,after],1);
+  assert.deepEqual(r.summary,report.summary);
+  assert.equal(r.findings[0].line,7);
+  assert.equal(r.findings[0].guid,report.findings[0].guid);
+  assert.equal(r.findings[0].code,'lost-guid');
+  assert.equal(r.checks[0].scene_count,1);
+  put(scenePath,block+'    guid: '+another+'\n');
+  const gap=cli(['--strict',base,after],1);
+  assert.equal(gap.summary.incomplete,1);
+  assert.equal(gap.summary.errors,0);
+  assert.ok(gap.findings.some(e=>e.code==='coverage'&&e.detail==='partial'));
+});
 test('disk move carrying the sidecar stays nonblocking in strict mode',()=>{
   const root=sample('rename'),other=sample('moved');
   for(const end of ['','.meta'])renameSync(join(other,'Assets/Art/灯.glb'+end),join(other,'Assets/灯.glb'+end));
