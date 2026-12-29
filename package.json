@@ -3,9 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "moon build --target js --release && node tools/pack.mjs",
-    "test": "moon test --target js && moon test --target wasm-gc && npm run build && node --test tests/cli.test.mjs"
+    "test": "moon test --target js && moon test --target wasm-gc && npm run build && node --test tests/cli.test.mjs",
+    "verify": "node tools/verify.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "27.4.0"
   }
 }

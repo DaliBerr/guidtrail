@@ -8,6 +8,23 @@ An indented pointer reports the physical line of `fileID`. Tests exercise revers
 
 OpenAI Codex ran 33 tests on each of JS and Wasm GC, 11 CLI groups on each of the modular and standalone builds, and six DOM groups including the optional Robotics Hub comparison. The field checks below again found all 643 injected losses, 42 moves and 62 scene relationships. This is static analysis. No Unity Editor import or Play Mode test was performed.
 
+## Reproduce the current builds in a fresh checkout
+
+The [CI job](../.github/workflows/verify.yml) uses a standard Windows image for public repositories. Its GitHub token is read-only. Checkout does not persist credentials. The two JavaScript actions are pinned to commits. Only development tools use npm packages. No browser runtime dependency, cloud account or Unity installation is required.
+
+In a **fresh PowerShell 7 process on Windows x64**, with Node 24.14.0 and Git installed, run the following in a clean checkout. Use a new destination outside the checkout. The script sets the toolchain for that process only. Do not direct it at an existing installation.
+
+```powershell
+$dest = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+& ./tools/New-CiToolchain.ps1 -Destination $dest
+npm ci --ignore-scripts --no-fund --no-audit
+npm run verify
+```
+
+`New-CiToolchain.ps1` downloads compiler version `1.0.0-rc3+59b6157b9` and the matching core archive from the MoonBit distribution site. It checks both archive digests before extraction, then builds the JS and Wasm GC core libraries. Pass `-ArchiveDirectory PATH` to use copies named `moonbit-windows-x86_64.zip` and `core-latest.zip` matching the digests below. The compiler digest was checked against its distributor checksum. The core digest pins the observed copy. It is not a separately authenticated publisher checksum.
+
+`npm run verify` checks formatting, treats MoonBit check warnings as failures, runs both test targets, and builds the release JavaScript. It regenerates and compares both standalone files byte for byte with their pre-build contents. Any drift fails the check. It then tests the source CLI and packed CLI independently, loads the packed HTML in jsdom, and exercises the 5,000-asset case. The external Robotics Hub sample is optional and is never downloaded in CI. To run it locally, use the commands under the separate sample and DOM sections below.
+
 ## 2026-12-28 · Original v0.1.0 baseline
 
 All checks below concern the static scanner. OpenAI Codex executed them on Windows. The DOM tests simulate directory selection. No browser layout check, hardware device test, Unity Editor import, Play Mode test or external review is implied.

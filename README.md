@@ -73,7 +73,18 @@ node --test tests/cli.test.mjs
 node tests/scale.mjs
 ```
 
-也可在安装 MoonBit 工具链、Git 与 Node 后执行 `npm test`。没有运行时第三方 npm 依赖。详情见[测试环境和可复现实验](docs/verification.md)。
+安装 MoonBit 工具链、Git 与 Node 后，执行 `npm test` 可做内核和命令行的基本检查。离线成品没有运行时第三方 npm 依赖。
+
+### 从干净检出复核两个成品
+
+在可写的干净目录中使用 Node 24.14.0 和下列命令。第一条安装锁定的测试工具。第二条检查格式，分别检查和测试 JS 与 Wasm GC，重建网页和命令行文件，再执行源码版及打包版命令行、模拟网页和规模测试。若成品与仓库记录不一致，命令会报告具体文件并退出失败。重建会写入 `docs/index.html` 与 `docs/cli.mjs`。
+
+```sh
+npm ci --ignore-scripts --no-fund --no-audit
+npm run verify
+```
+
+[持续集成流程](.github/workflows/verify.yml)在标准 Windows 运行器上使用固定的 MoonBit 编译器和核心库。用其他编译器得到的字节可能不同。手动复现和离线归档用法见[验证记录](docs/verification.md)。
 
 | 模块 | 实际工作 |
 | --- | --- |
