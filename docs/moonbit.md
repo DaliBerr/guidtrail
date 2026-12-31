@@ -4,7 +4,7 @@
 
 ## 准备文件
 
-在单独的空目录新建以下三个文件。使用本地源码时，可以把示例目录和 GuidTrail 源码目录并列放置，从上一级运行 `moon work init app guidtrail`，其中 `app` 为示例目录名。使用已发布版本时，由 Moon 的包管理器读取依赖。
+在已有 MoonBit 工作区之外选一个空目录，新建以下三个文件。示例已经在 `moon.mod` 声明了 [Mooncakes 上的 0.2.0](https://mooncakes.io/docs/DaliBerr/guidtrail@0.2.0)，无需再执行 `moon add`。
 
 ### moon.mod
 
@@ -54,7 +54,17 @@ fn main {
 }
 ```
 
-在示例目录里运行 `moon run . --target js` 或 `moon run . --target wasm-gc`。输出一行 JSON。左分支保留原贴图并新增材质，右分支重新生成贴图的元数据。每个分支都能单独通过。合在一起，材质找不到旧标识。
+## 从公共仓库运行
+
+在示例目录中先更新索引，再选一个编译目标运行。首次获取依赖需要网络。若出现 `module was not found in the registry`，请检查 `moon update` 是否成功，并核对模块名的大小写。
+
+```sh
+moon update
+moon run . --target js
+moon run . --target wasm-gc
+```
+
+两种目标各输出一行 JSON。左分支保留原贴图并新增材质，右分支重新生成贴图的元数据。每个分支都能单独通过。合在一起，材质找不到旧标识。
 
 | 检查字段 | 预期值 |
 | --- | --- |
@@ -66,6 +76,8 @@ fn main {
 | `crossings[0].target` | `Assets/Sea.png` |
 
 将两个 `snapshot(b, …)` 的第一个参数都改为 `a`，删除不再使用的 `let b = …`，模拟保留旧标识。再运行一次，错误数和跨分支断链数都应为零。
+
+如果要测试本地源码，可将示例放到 `app` 目录，旁边放一份 `guidtrail` 源码。在它们共同的上级目录运行 `moon work init app guidtrail`，然后在 `app` 中运行示例。该工作区使用本地依赖，不能用来验证公共仓库是否可下载。
 
 ## 接入自己的数据
 

@@ -22,6 +22,17 @@ Port.unity:5 → Parts/Beacon.prefab:5 → Art/Wake.mat:5 → Art/Sea.png
 
 网页不上传选定的文件。目录选择框可能沿用“上传”这个词。单文件不依赖外部脚本、字体、服务或账号。报告含项目内相对路径与标识，分享前请复查。
 
+## 在 MoonBit 中使用
+
+在已有的 MoonBit 工程根目录运行以下命令。第一行刷新包索引，适用于首次使用或本地索引尚未收录该版本的情况。第二行会更新当前工程的依赖。
+
+```sh
+moon update
+moon add DaliBerr/guidtrail@0.2.0
+```
+
+也可以在空目录照着[三个文件的完整示例](https://github.com/DaliBerr/guidtrail/blob/main/docs/moonbit.md)运行。示例用四份内存快照调用 `preview_merge`，先复现一处错误，再保留原标识验证修复。查看 [Mooncakes 文档与版本](https://mooncakes.io/docs/DaliBerr/guidtrail@0.2.0)或[发布验证记录](https://github.com/DaliBerr/guidtrail/blob/main/docs/verification.md)。网页和命令行用户可以直接使用成品。
+
 ## 命令行
 
 将上面的当前命令行文件另存为 `guidtrail.mjs`，用 Node.js 20 或更高版本运行。无需安装 npm 包。也可在仓库中直接运行 `node docs/cli.mjs`。首个 [v0.1.0 发布包](https://github.com/DaliBerr/guidtrail/releases/tag/v0.1.0) 未包含首次提交检查和分行引用支持。输入目录可以是项目根目录或其 `Assets`。
@@ -134,6 +145,8 @@ pwsh -NoProfile -File ./tools/Test-MoonPackage.ps1
 **AI 使用披露**　DaliBerr 授权制作和公开此项目。OpenAI Codex 自主完成了方案、实现、测试执行、示例、文档、PR 与打包。当前记录不代表独立人工代码审核、真实生产部署或 Unity 编辑器验收。
 
 ## English quick start
+
+To use the [MoonBit library](https://mooncakes.io/docs/DaliBerr/guidtrail@0.2.0) in an existing module, run `moon update` to refresh a new or outdated registry index, then `moon add DaliBerr/guidtrail@0.2.0`. The standalone HTML and CLI already include the library.
 
 [Compare a four-snapshot example](https://daliberr.github.io/guidtrail/#en-merge). One branch adds a material, the other replaces a texture's GUID. Both pass separately. Run `node docs/cli.mjs --example merge` to see why the merge fails, or `node docs/cli.mjs --merge main feature/boat . --json` with two local commits and Git 2.38+. The preview uses a temporary bare repository and Git's built-in drivers. It ignores uncommitted changes. A conflict or unsupported history exits 2. Read `merged` for all problems and `crossings` for proven cross-branch losses. An incomplete attribution is explicit and fails strict mode. The [MoonBit consumer example](https://github.com/DaliBerr/guidtrail/blob/main/docs/moonbit.md) runs without Git.
 

@@ -1,5 +1,11 @@
 # Verification notes
 
+## 2026-12-31 · Install the published module
+
+OpenAI Codex checked [DaliBerr/guidtrail 0.2.0](https://mooncakes.io/docs/DaliBerr/guidtrail@0.2.0), published from [0eed16c](https://github.com/DaliBerr/guidtrail/tree/0eed16c). The registry reported a successful build. The [downloaded archive](https://download.mooncakes.io/user/DaliBerr/guidtrail/0.2.0.zip) matched the local package byte for byte. It contains 46 files and has SHA-256 `c7d989cc1e82d73b60d05534bed9e52a0b337222b5612163ef65b8477ef784cf`.
+
+The [three-file example](moonbit.md) ran in a separate directory on Windows with Moon 0.1.20261218, a new `MOON_HOME`, no registry credentials, and no workspace override. An empty index initially failed to resolve the module. After `moon update`, Moon fetched the dependency from the registry. Both JS and Wasm GC reported zero errors on either parent, one cross-branch loss at `Assets/Wake.mat:3` after merging, and zero losses after restoring the texture GUID. The standalone demo has a longer material file and reports line 5.
+
 ## 2026-12-31 · Preview a merge with two independently clean parents
 
 The Git host resolves both local commits once. A temporary bare repository borrows the checkout's objects and runs the built-in merge strategy. No checkout or index update is needed. The MoonBit module evaluates the common ancestor, both parents and the merged tree. It attributes a lost reference to opposite changes only when the incoming reference and the removal are both independently observable. Warnings are separate from errors.
