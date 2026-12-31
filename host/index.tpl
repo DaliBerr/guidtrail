@@ -12,7 +12,7 @@
 <body>
 <header><div class="wrap bar">
   <h1><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#184e43"/><g stroke="#baf8c6" fill="none" stroke-width="2.6"><path d="M12 12v18m18-18v4q0 5-6 5H18q-6 0-6 6"/><circle fill="#184e43" cx="12" cy="12" r="3.5"/><circle fill="#184e43" cx="12" cy="30" r="3.5"/><circle fill="#184e43" cx="30" cy="12" r="3.5"/></g></svg>GuidTrail</h1>
-  <span class="by">0.1.0 / MOONBIT</span>
+  <span class="by">{{VERSION}} / MOONBIT</span>
   <span class="local" data-t="local"></span>
   <button id="lang" type="button">English</button>
 </div></header>
@@ -32,6 +32,13 @@
   </section>
   <section id="report" hidden>
     <div class="caption"><h3 id="mode"></h3><span id="totals"></span></div>
+    <div id="preview" class="box" hidden>
+      <div id="branches"></div>
+      <div class="resolution">
+        <div><p id="verdict" aria-live="polite"></p><small data-t="previewHint"></small></div>
+        <button id="repair" class="outline" type="button"></button>
+      </div>
+    </div>
     <div id="metrics"></div>
     <details id="priorities" class="box" hidden>
       <summary id="priorityTitle"></summary>
@@ -52,7 +59,9 @@
     <summary data-t="help"></summary>
     <p data-t="scope"></p><p data-t="privacy"></p><p data-t="limits"></p>
     <pre>node guidtrail.mjs --base HEAD .
-node guidtrail.mjs --staged . --json</pre>
+node guidtrail.mjs --staged . --json
+node guidtrail.mjs --merge main feature .
+node guidtrail.mjs --example merge</pre>
   </details>
   <footer><span data-t="foot"></span><span>DaliBerr · Apache-2.0</span></footer>
 </main>

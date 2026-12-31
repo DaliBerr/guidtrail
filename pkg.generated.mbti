@@ -1,16 +1,141 @@
 // Generated file, DON'T EDIT IT
 package "DaliBerr/guidtrail"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
 pub fn audit(String, String) -> String
 
+pub fn audit_merge(String, String, String, String) -> String
+
 pub fn file_kind(String) -> String
+
+pub fn preview_merge(Snapshot, Snapshot, Snapshot, Snapshot) -> MergeReport raise SnapshotError
 
 pub fn scan(String, String, String) -> String
 
 // Errors
+pub(all) suberror SnapshotError {
+  BadPath(String)
+  DuplicatePath(String)
+  EmptySnapshot(String)
+}
 
 // Types and methods
+#derive(@json.ToJson)
+pub struct BranchSummary {
+  errors : Int32
+  warnings : Int32
+  incomplete : Int32
+  outside : Int32
+}
+
+#derive(@json.ToJson)
+pub struct Check {
+  code : String
+  target : String
+  guid : String
+  file_id : String
+  reports : Int32
+  affected_files : Int32
+  scene_count : Int32
+  scenes : Array[String]
+  sample : Site
+}
+
+#derive(@json.ToJson)
+pub struct Crossing {
+  reference_side : String
+  changed_side : String
+  source_guid : String
+  reference : Site
+  target : String
+  issue : Event
+}
+
+#derive(@json.ToJson)
+pub struct Event {
+  level : String
+  code : String
+  file : String
+  line : Int32
+  guid : String
+  file_id : String
+  owner : String
+  previous : String
+  related : Array[String]
+  detail : String
+  via : Array[Site]
+}
+
+#derive(@json.ToJson)
+pub struct MergeReport {
+  schema : String
+  left : BranchSummary
+  right : BranchSummary
+  merged : Report
+  attribution_complete : Bool
+  cross_count : Int32
+  crossings : Array[Crossing]
+  omitted : Int32
+}
+
+#derive(@json.ToJson)
+pub struct Outside {
+  guid : String
+  site : Site
+  mut uses : Int32
+}
+
+#derive(@json.ToJson)
+pub struct Report {
+  schema : String
+  compared : Bool
+  summary : Summary
+  findings : Array[Event]
+  unknown : Array[Outside]
+  checks : Array[Check]
+}
+
+#derive(@json.ToJson)
+pub struct Site {
+  file : String
+  line : Int32
+}
+
+type Snapshot
+pub fn Snapshot::add(Self, String, String) -> Unit raise SnapshotError
+pub fn Snapshot::inspect(Self, base? : Self) -> Report raise SnapshotError
+pub fn Snapshot::new() -> Self
+pub fn Snapshot::unreadable(Self, String, Unreadable) -> Unit raise SnapshotError
+
+#derive(@json.ToJson)
+pub struct Summary {
+  assets : Int32
+  metadata : Int32
+  objects : Int32
+  links : Int32
+  in_scope : Int32
+  checked_ids : Int32
+  outside : Int32
+  outside_groups : Int32
+  ignored : Int32
+  incomplete : Int32
+  baseline_incomplete : Int32
+  errors : Int32
+  warnings : Int32
+  notes : Int32
+  omitted : Int32
+  group_count : Int32
+}
+
+pub(all) enum Unreadable {
+  Binary
+  TextLimit
+  InvalidEncoding
+}
 
 // Type aliases
 

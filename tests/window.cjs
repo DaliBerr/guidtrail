@@ -70,6 +70,25 @@ test('all examples, chain, high ID fidelity, language, unknown scope and downloa
   click('#metrics [data-level=unknown]');assert.match(get('detail').textContent,/Package Manager/);
   click('#clear');assert.equal(get('export').disabled,true);assert.equal(get('detail').textContent,'');close();
 });
+test('merge deep link, reversible example, bilingual evidence and reset of the export schema',async()=>{
+  const {get,click,download,close}=setup('#merge');
+  assert.equal(get('preview').hidden,false);
+  assert.match(get('branches').textContent,/左分支.*0 个错误.*右分支.*0 个错误.*模拟合并.*1 个错误/);
+  assert.match(get('verdict').textContent,/Wake\.mat:5/);
+  const {name,r}=await download();
+  assert.equal(name,'guidtrail-demo-merge.json');assert.equal(r.cross_count,1);
+  assert.equal(r.schema,'guidtrail/merge-v1');
+  click('#repair');click('#lang');
+  assert.match(get('branches').textContent,/Move with .meta/);
+  const fixed=(await download()).r;
+  assert.equal(fixed.cross_count,0);assert.equal(fixed.merged.summary.errors,0);
+  assert.equal(fixed.merged.findings[0].code,'moved');
+  click('#repair');assert.deepEqual((await download()).r,r);
+  click('#examples [data-kind=loss]');
+  assert.ok(get('preview').hidden);assert.equal((await download()).r.schema,'guidtrail/v1');
+  click('#examples [data-kind=merge]');click('#clear');
+  assert.ok(get('preview').hidden);close();
+});
 test('compare root to Assets, keep source text private and avoid Library payloads',async()=>{
   const {get,click,select,download,close}=setup('#en');
   const files=sample('old/','a');files.push(file('old/Library/foreign.prefab','abc',false));

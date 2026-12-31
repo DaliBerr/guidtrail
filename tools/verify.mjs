@@ -34,8 +34,9 @@ for(const [i,name] of products.entries()){
   assert.ok(isDeepStrictEqual(expected[i],actual[i]),
     name+' was stale. Rebuild with the documented toolchain and review the diff.');
 }
-run('CLI against source modules',node,['--test','tests/cli.test.mjs']);
-run('CLI against standalone artifact',node,['--test','tests/cli.test.mjs'],{
+const cliTests=['--test','tests/cli.test.mjs','tests/merge.test.mjs'];
+run('CLI against source modules',node,cliTests);
+run('CLI against standalone artifact',node,cliTests,{
   GUIDTRAIL_TEST_CLI:join(repo,'docs/cli.mjs'),
 });
 run('Offline page with simulated files',node,['--test','tests/window.cjs']);

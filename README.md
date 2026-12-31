@@ -2,7 +2,9 @@
 
 [打开演示](https://daliberr.github.io/guidtrail/) · [English demo](https://daliberr.github.io/guidtrail/#en) · [当前网页包](https://raw.githubusercontent.com/DaliBerr/guidtrail/main/docs/index.html) · [当前命令行](https://raw.githubusercontent.com/DaliBerr/guidtrail/main/docs/cli.mjs) · [样例报告](docs/loss.json) · [验证记录](docs/verification.md)
 
-一张纹理在主分支还能用，合并后路径没变，材质却空了。怎么在打开 Unity 前定位原因？
+一个分支新建材质，另一个分支给贴图换了 GUID。两边分别检查都没有错误，Git 也能自动合并。为什么合在一起材质就空了？
+
+**[试试合并前预检](https://daliberr.github.io/guidtrail/#merge)**。看左、右分支和合并结果，再点「试试保留原 .meta」对照。这个样例完全在浏览器内运行。自己的 Git 仓库用下方命令行检查。MoonBit 项目可直接调用 [四快照 API](https://github.com/DaliBerr/guidtrail/blob/main/docs/moonbit.md)。
 
 GuidTrail 让你比较两版 `Assets`。如果新版纹理的 `.meta` 换了 GUID，而材质还在引用旧 GUID，它会告诉你**从哪一行开始查、旧资源在哪、哪些场景值得打开**。直接在磁盘、Git 提交或暂存区上读取，无需安装 Unity 或运行项目脚本。
 
@@ -31,6 +33,8 @@ node guidtrail.mjs ./Project
 node guidtrail.mjs ./Before ./After --json
 node guidtrail.mjs --base HEAD ./Project
 node guidtrail.mjs --staged ./Project
+node guidtrail.mjs --example merge
+node guidtrail.mjs --merge main feature/boat ./Project --json
 ```
 
 | 使用方式 | 对照版 | 候选版 |
@@ -39,10 +43,30 @@ node guidtrail.mjs --staged ./Project
 | 两个目录 | 第一份目录 | 第二份目录 |
 | `--base HEAD~1` 或 `--base main` | 本地已有的提交 | 当前磁盘内容，含未跟踪文件 |
 | `--staged` | HEAD，首次提交或项目首次加入时仅查索引 | Git 索引中将要提交的内容，忽略未暂存改动 |
+| `--merge LEFT RIGHT` | 两个本地提交的唯一最佳共同祖先 | Git 预演的合并树，分别和两个分支的检查结果对照 |
 
 使用 `--staged` 时，若当前分支还没有首个提交，或 HEAD 还没有此项目的资源，就检查已暂存的单个快照。JSON 中的 `compared` 为 `false`。没有暂存资源时仍报 `empty-input`。显式指定 `--base` 时必须有有效的基准版本和资源。
 
 退出码 `0` 代表没有阻断项，`1` 代表发现错误，`2` 代表命令或输入失败。`--strict` 也会因提醒或范围外引用返回 `1`，含外部包的项目请慎用。`--json` 输出 `guidtrail/v1`，命令失败时标准错误输出含 `failure` 的对象。`--max-mib 16` 可调单个文本读取上限，允许 1–64 MiB。使用 Git 模式请采用完整的本地检出并保留可读取的历史对象，无法解析的提交、冲突中的索引或目录内的符号链接会停止执行。
+
+## 合并前发现断链
+
+在仓库中运行 `node docs/cli.mjs --example merge`。输出中的左分支新增了 `Wake.mat`，右分支单独换了贴图 GUID。左侧 0 个错误，右侧 0 个错误和 1 条提醒。合并后出现 1 处断链，退出码为 1。沿 `Wake.mat:5` 可找到关联的 `Beacon.prefab` 和 `Port.unity`。
+
+检查自己的提交需要 Git 2.38 或以上和完整本地历史。可使用本地分支名、提交 ID 或本地存在的远端跟踪分支。两个版本指向的项目须位于同一相对目录，每份快照都要有资源。工具先固定提交，再在临时裸仓库内借用原仓库的对象读取历史，执行 [git merge-tree](https://git-scm.com/docs/git-merge-tree)。不切换分支，不改工作区、暂存区、引用或原对象库。预演忽略未提交内容和本地自定义合并驱动，按 Git 内置规则处理。项目若依赖 UnityYAMLMerge 等自定义工具，真实合并可能不同。
+
+| 读取 `guidtrail/merge-v1` | 含义 |
+| --- | --- |
+| `git` | 共同祖先、两个提交、临时合并树的 ID。示例不含此项。临时树只保留 ID，用户仓库中可能没有这个对象。 |
+| `left`、`right` | 两个分支分别与共同祖先比较的计数。 |
+| `merged` | 合并树与共同祖先之间的常规 `guidtrail/v1` 报告，包含原有错误。 |
+| `crossings` | 有证据表明一个分支新增引用，另一分支使其失效。包含分支、原始引用位置、目标及合并后报错行。 |
+| `cross_count`、`omitted` | 已归因的断链总数和未展开数。最多显示 100 条，独立于普通报告的 2,000 条显示上限。 |
+| `attribution_complete` | 为 `false` 时，存在读取或元数据缺口，跳过跨分支归因。此时仍需查看 `merged` 及两个分支。 |
+
+判断新增引用时，内核匹配来源资源 GUID、是否出自元数据、所属对象、目标 GUID 和 fileID，不靠行号猜测。共同祖先已有的绑定不算新增。仅对能证明的资源丢失、子对象丢失和同文件对象丢失给出归因。不能证明来源的错误仍会出现在常规报告中。新旧对象 ID 均以字符串保存。
+
+默认退出码由合并后的常规报告决定，`--strict` 同时阻断无法完成的归因。预演出现文本等 Git 冲突时返回 `merge-conflict`，没有共同历史、存在多个最佳共同祖先或浅克隆时分别返回 `unrelated-history`、`multiple-merge-bases`、`shallow-history`，均以 2 退出。请在自己的分支处理冲突后再检查。大项目需要为四份快照及临时 Git 对象预留空间。
 
 ## 如何读报告
 
@@ -69,7 +93,7 @@ moon test --target js
 moon test --target wasm-gc
 moon build --release --target js
 node tools/pack.mjs
-node --test tests/cli.test.mjs
+node --test tests/cli.test.mjs tests/merge.test.mjs
 node tests/scale.mjs
 ```
 
@@ -82,6 +106,7 @@ node tests/scale.mjs
 ```sh
 npm ci --ignore-scripts --no-fund --no-audit
 npm run verify
+pwsh -NoProfile -File ./tools/Test-MoonPackage.ps1
 ```
 
 [持续集成流程](.github/workflows/verify.yml)在标准 Windows 运行器上使用固定的 MoonBit 编译器和核心库。用其他编译器得到的字节可能不同。手动复现和离线归档用法见[验证记录](docs/verification.md)。
@@ -91,6 +116,8 @@ npm run verify
 | [facts.mbt](facts.mbt)、[reader.mbt](reader.mbt)、[block.mbt](block.mbt) | 路径和扩展名策略、根 GUID、对象头、花括号及分行引用、原始行号。 |
 | [catalog.mbt](catalog.mbt)、[impact.mbt](impact.mbt) | 建立唯一归属索引、比较对象、保留外部引用、从所有场景同时广度优先搜索。 |
 | [priorities.mbt](priorities.mbt)、[audit.mbt](audit.mbt) | 错误归并、反向求可达场景、确定报告次序与数量上限、构建 JSON。 |
+| [merge.mbt](merge.mbt) | 对照共同祖先、左右分支和无冲突合并结果，匹配稳定的引用身份，生成跨分支断链证据。 |
+| [snapshot.mbt](snapshot.mbt) | 让其它 MoonBit 工程直接构造快照，检查输入并读取报告字段，免去逐文件的 JSON 编解码。 |
 | [host/](host/) | 文件和 Git 访问、容量检查、双语界面、示例和结果展示。 |
 | [tools/pack.mjs](tools/pack.mjs) | 将同一份 MoonBit JS 产物与许可声明分别嵌入两个文件。 |
 
@@ -107,5 +134,7 @@ npm run verify
 **AI 使用披露**　DaliBerr 授权制作和公开此项目。OpenAI Codex 自主完成了方案、实现、测试执行、示例、文档、PR 与打包。当前记录不代表独立人工代码审核、真实生产部署或 Unity 编辑器验收。
 
 ## English quick start
+
+[Compare a four-snapshot example](https://daliberr.github.io/guidtrail/#en-merge). One branch adds a material, the other replaces a texture's GUID. Both pass separately. Run `node docs/cli.mjs --example merge` to see why the merge fails, or `node docs/cli.mjs --merge main feature/boat . --json` with two local commits and Git 2.38+. The preview uses a temporary bare repository and Git's built-in drivers. It ignores uncommitted changes. A conflict or unsupported history exits 2. Read `merged` for all problems and `crossings` for proven cross-branch losses. An incomplete attribution is explicit and fails strict mode. The [MoonBit consumer example](https://github.com/DaliBerr/guidtrail/blob/main/docs/moonbit.md) runs without Git.
 
 GuidTrail is a local, read-only preflight for Unity assets. [Open the English demo](https://daliberr.github.io/guidtrail/#en) or save the current `docs/index.html` and `docs/cli.mjs` as `GuidTrail.html` and `guidtrail.mjs`. The v0.1.0 archive predates block references and first-commit checks. Try `node guidtrail.mjs --example loss`, then `--example move`. Use `--staged .` to compare HEAD to the Git index. A branch without a first commit or a project with no assets at HEAD gets an index-only check (`compared: false`). Exit codes are 0 for no blocking findings, 1 for findings, and 2 for input or execution failures. Unknown package IDs stay separate. Use Unity to confirm the impact. This original Apache-2.0 project was designed, implemented, tested and documented with autonomous OpenAI Codex assistance.

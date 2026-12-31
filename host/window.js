@@ -1,5 +1,6 @@
 const get=id=>document.getElementById(id);
-let en=location.hash==='#en', report=null, demo='', active='all', page=0, focus=0;
+let en=['#en','#en-merge'].includes(location.hash), report=null, demo='', active='all', page=0, focus=0;
+let preview=null, protectedMove=false;
 let version=0, reading=false, shown=[], retrieved=[], message='';
 const counts=10;
 const tr=k=>uiWords[k]?.[en?1:0]||k;
@@ -34,7 +35,7 @@ function controls(){
   get('export').disabled=!report||reading;
   get('report').hidden=!report;
   const target=get('examples');target.replaceChildren();
-  for(const k of ['loss','move','object','duplicate']){
+  for(const k of ['loss','move','object','duplicate','merge']){
     const b=action(target,tr(k),()=>loadExample(k),demo===k);
     b.dataset.kind=k;b.disabled=reading;
   }
@@ -44,6 +45,7 @@ function resetFilter(){
   active='all';page=focus=0;get('search').value='';
 }
 function dispose(){
+  preview=null;protectedMove=false;get('preview').hidden=true;
   report=null;shown=[];retrieved=[];demo='';resetFilter();
   for(const id of ['items','detail','metrics','totals','pages','limits','mode','clusters','priorityTitle'])get(id).replaceChildren();
   get('priorities').open=false;
@@ -55,7 +57,27 @@ function reset(){
   dispose();controls();announce(was?'cancelled':'');
 }
 function loadExample(k){
-  reset();demo=k;report=example(k);controls();draw();
+  reset();demo=k;
+  if(k==='merge'){preview=mergeExample();report=preview.merged;}
+  else report=example(k);
+  controls();draw();
+}
+function drawPreview(){
+  get('preview').hidden=!preview;
+  if(!preview)return;
+  const cards=get('branches');cards.replaceChildren();
+  for(const [key,stats] of [['leftChange',preview.left],[protectedMove?'rightMove':'rightChange',preview.right],
+    ['merged',report.summary]]){
+    const tile=child(cards,'div','');tile.dataset.error=String(stats.errors>0);
+    child(tile,'b',tr(key));
+    child(tile,'span',en?stats.errors+' error(s) · '+stats.warnings+' warning(s)':
+      stats.errors+' 个错误 · '+stats.warnings+' 条提醒');
+  }
+  const proof=preview.crossings[0];
+  get('verdict').textContent=proof?(en?
+    place(proof.issue)+' still uses the original GUID of '+proof.target+'.':
+    place(proof.issue)+' 仍然引用 '+proof.target+' 的旧 GUID。'):tr('cleanMove');
+  get('repair').textContent=tr(protectedMove?'undoRepair':'tryRepair');
 }
 function localize(){
   document.documentElement.lang=en?'en':'zh-CN';document.title='GuidTrail · '+tr('heading');
@@ -66,6 +88,7 @@ function localize(){
   if(report)draw();
 }
 function draw(){
+  drawPreview();
   const s=report.summary;
   get('priorities').hidden=!s.group_count;
   get('priorityTitle').textContent=en?`Where to start · ${s.errors} errors in ${s.group_count} groups`:
@@ -214,12 +237,17 @@ for(const id of ['before','after'])get(id).addEventListener('change',()=>{
 get('search').addEventListener('input',()=>{page=focus=0;drawList();});
 get('lang').addEventListener('click',()=>{en=!en;localize();});
 get('run').addEventListener('click',inspect);
+get('repair').addEventListener('click',()=>{
+  if(!preview)return;
+  protectedMove=!protectedMove;preview=mergeExample(protectedMove);
+  report=preview.merged;resetFilter();draw();
+});
 get('clear').addEventListener('click',reset);
 get('export').addEventListener('click',()=>{
   if(!report)return;
-  const blob=new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'});
+  const blob=new Blob([JSON.stringify(preview||report,null,2)+'\n'],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='guidtrail-'+(demo?'demo-'+demo:'report')+'.json';
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 });
-localize();loadExample('loss');
+localize();loadExample(['#merge','#en-merge'].includes(location.hash)?'merge':'loss');

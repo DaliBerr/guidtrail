@@ -1,4 +1,12 @@
 const uiWords={
+  merge:['合并前预检','Merge preview'],
+  leftChange:['左分支 · 新增材质','Left · Add material'],
+  rightChange:['右分支 · 重新生成 .meta','Right · Regenerate .meta'],
+  rightMove:['右分支 · 连同 .meta 移动','Right · Move with .meta'],
+  merged:['模拟合并','Merged tree'],
+  tryRepair:['试试保留原 .meta','Keep original .meta'],
+  undoRepair:['再试更换 GUID','Try a new GUID'],
+  previewHint:['这里使用内置样例。检查自己的 Git 分支请使用下方命令行。','Built-in example. Use the CLI below to preview your own Git branches.'],
   groupsTip:['按错误数量降序列出前 10 组，含被折叠的错误。每组展示最多 4 个通过静态引用能追到的场景。请在 Unity 中核对实际影响。','Top 10 groups by error count, including omitted errors. Up to 4 reachable scenes per group are named. Check actual impact in Unity.'],
   local:['仅本机读取','Local only'],heading:['Unity 资源引用预检','Check Unity references before merging'],
   lede:['比较两版 Assets。从消失的资源，查到仍然使用它的材质、预制件和场景。','Compare two Assets folders. Follow a lost reference back to the material, prefab or scene that still uses it.'],

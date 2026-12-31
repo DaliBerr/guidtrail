@@ -32,4 +32,6 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run verify
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & ./tools/Test-MoonPackage.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git diff --exit-code -- docs/cli.mjs docs/index.html

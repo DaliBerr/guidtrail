@@ -1,14 +1,14 @@
 {
   "name": "guidtrail",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "moon build --target js --release && node tools/pack.mjs",
-    "test": "moon test --target js && moon test --target wasm-gc && npm run build && node --test tests/cli.test.mjs",
+    "test": "moon test --target js && moon test --target wasm-gc && npm run build && node --test tests/cli.test.mjs tests/merge.test.mjs",
     "verify": "node tools/verify.mjs"
   },
   "devDependencies": {

@@ -12,7 +12,7 @@ priv struct Parent {
 
 ///|
 #derive(ToJson)
-priv struct Outside {
+pub struct Outside {
   guid : String
   site : Site
   mut uses : Int32

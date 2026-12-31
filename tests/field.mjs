@@ -3,7 +3,7 @@
 import { readdirSync,readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { collector,compare } from '../host/shared.mjs';
+import { collector,compare,compareMerge } from '../host/shared.mjs';
 const root=process.argv[2];
 assert.ok(root,'Pass the path to the PickAndPlaceProject folder.');
 const c=collector(), reference=new Map(), meta=new Map();
@@ -83,7 +83,7 @@ for(const name of reference.keys()){
   }
   perScene.push(found);
 }
-let linkedScenes=0;
+let linkedScenes=0, crossLosses=0, moveFalsePositives=0;
 for(const [g,expected] of observed){
   const target=meta.get(g), fake='Assets/Probe/'+target.slice(7);
   const old=entries.find(x=>x.path===target+'.meta');
@@ -111,8 +111,30 @@ for(const [g,expected] of observed){
   assert.equal(move.findings[0].code,'moved');
   assert.equal(move.findings[0].previous,target);
   assert.equal(move.summary.in_scope,inScope);
+  // Model the moment just before a whole set of pointers was added. This
+  // transformation is made only on in-memory facts, never on project files.
+  const withoutLinks=entries.map(x=>({...x,links:x.links.filter(y=>y.guid!==g)}));
+  const ancestor=JSON.stringify(withoutLinks);
+  const change=JSON.stringify(withoutLinks.map(x=>x.path===old.path?{...x,guid:fresh}:x));
+  const safe=JSON.stringify(withoutLinks.map(x=>x.path===target||x.path===old.path?
+    {...x,path:x.path.replace(target,fake)}:x));
+  const preview=compareMerge(ancestor,baseline,change,mutated);
+  assert.equal(preview.attribution_complete,true);
+  assert.equal(preview.left.errors+preview.right.errors,0);
+  assert.equal(preview.cross_count,expected.length);
+  assert.equal(preview.omitted+preview.crossings.length,expected.length);
+  assert.ok(preview.crossings.every(c=>c.reference_side==='left'&&c.changed_side==='right'&&
+    c.target===target&&expected.includes(JSON.stringify([c.issue.file,c.issue.line,c.issue.file_id]))));
+  assert.deepEqual(preview.merged,diff);
+  crossLosses+=preview.cross_count;
+  const preserved=compareMerge(ancestor,baseline,safe,relocated);
+  assert.equal(preserved.attribution_complete,true);
+  assert.equal(preserved.merged.summary.errors,0);
+  assert.equal(preserved.cross_count,0);
+  moveFalsePositives+=preserved.cross_count;
   targets++;
 }
 assert.ok(targets&&lost);
 console.log(JSON.stringify({scenes,...c.size(),headers,pointers,local,inScope,outside,targets,lost,chains,
-  moves:targets,linkedScenes,originalErrors:report.summary.errors,originalWarnings:report.summary.warnings}));
+  moves:targets,linkedScenes,crossLosses,moveFalsePositives,
+  originalErrors:report.summary.errors,originalWarnings:report.summary.warnings}));

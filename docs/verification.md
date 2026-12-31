@@ -1,5 +1,22 @@
 # Verification notes
 
+## 2026-12-31 · Preview a merge with two independently clean parents
+
+The Git host resolves both local commits once. A temporary bare repository borrows the checkout's objects and runs the built-in merge strategy. No checkout or index update is needed. The MoonBit module evaluates the common ancestor, both parents and the merged tree. It attributes a lost reference to opposite changes only when the incoming reference and the removal are both independently observable. Warnings are separate from errors.
+
+OpenAI Codex ran these checks using the pinned Windows toolchain, Node 24.14.0 and Git 2.47.0.windows.1.
+
+| Check | Result and scope |
+| --- | --- |
+| MoonBit | 45 tests per target on JavaScript and Wasm GC. Includes four public-API tests and a 2,104-error case with 103 new losses after the first 2,001 inherited errors. |
+| CLI | 19 groups on the source CLI and 19 on the standalone file. Eight groups cover merge previews. An actual merge in a disposable repository matched the predicted tree ID and ordinary comparison report. |
+| Read-only preview | Tests compare HEAD, refs, index bytes, tracked and untracked fixture contents and object counts before and after the preview. Conflicting edits stop the preview. Other cases include a nested Unicode path with brackets, a safe rename, an existing error after a line shift, shallow and unrelated histories and multiple merge bases. |
+| HTML | Six offline DOM groups, plus the optional Robotics Hub DOM comparison. A separate local headless Edge check exercised both languages, the repair toggle and JSON export at 320, 390, 768 and 1,280 CSS pixels, with networking disabled. |
+| Package | The [consumer check](../tools/Test-MoonPackage.ps1) reads the three code blocks in the [guide](moonbit.md) inside the packaged ZIP. It runs both targets from another module in a temporary workspace. The broken variant finds one crossing and the preserved identity variant finds none. |
+| Public sample | The optional [field test](../tests/field.mjs) checked 2,030 references from the pinned Unity example below. For each of 42 targets it simulated a new group of references on one parent and a GUID replacement on the other, using in-memory facts. All 643 expected losses were attributed. Moving the 42 targets with metadata produced zero cross-branch alerts. |
+
+The sample transformations are synthetic. They do not measure error rates on production merges. They are separate from the real Git fixtures. No Unity Editor, import or Play Mode check was performed. An attributed loss still needs review in the project.
+
 ## 2026-12-29 · Index and block references
 
 The CLI now distinguishes an unborn branch from a broken Git object and checks a new project's staged snapshot before it has a baseline. Tests also cover a nested project in an existing checkout, a missing object and an unstaged edit that disagrees with the index.
@@ -19,6 +36,7 @@ $dest = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString(
 & ./tools/New-CiToolchain.ps1 -Destination $dest
 npm ci --ignore-scripts --no-fund --no-audit
 npm run verify
+& ./tools/Test-MoonPackage.ps1
 ```
 
 `New-CiToolchain.ps1` downloads compiler version `1.0.0-rc3+59b6157b9` and the matching core archive from the MoonBit distribution site. It checks both archive digests before extraction, then builds the JS and Wasm GC core libraries. Pass `-ArchiveDirectory PATH` to use copies named `moonbit-windows-x86_64.zip` and `core-latest.zip` matching the digests below. The compiler digest was checked against its distributor checksum. The core digest pins the observed copy. It is not a separately authenticated publisher checksum.

@@ -2,7 +2,7 @@
 /// A missing texture may account for thousands of pointer errors. A group
 /// expresses an inspection target, not a guarantee of one automatic fix.
 #derive(ToJson)
-priv struct Check {
+pub struct Check {
   code : String
   target : String
   guid : String

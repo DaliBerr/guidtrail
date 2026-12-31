@@ -1,5 +1,5 @@
 // File access belongs to the host. Classification and analysis use MoonBit.
-import { audit, file_kind, scan } from '../_build/js/release/build/guidtrail.js';
+import { audit, audit_merge, file_kind, scan } from '../_build/js/release/build/guidtrail.js';
 export const capacity={files:100000,body:8*1024*1024,total:256*1024*1024,facts:48*1024*1024};
 const decoder=new TextDecoder('utf-8',{fatal:true});
 const encoder=new TextEncoder();
@@ -59,6 +59,39 @@ function sampleRows(variant){
   if(variant==='object')rows.find(v=>v[0]==='Assets/Parts/Beacon.prefab')[1]=
     yaml(1,'9007199254740992','m_Name: Beacon\n  m_Glass: '+ref('b',2100000));
   return rows;
+}
+export function compareMerge(base,left,right,tree){
+  const result=JSON.parse(audit_merge(base,left,right,tree));
+  if(result.failure)throw Error(result.failure);
+  if(!result.merged.summary.assets&&!result.merged.summary.metadata&&!result.merged.findings.length)
+    throw Error('empty-input');
+  return result;
+}
+export function mergeExample(keepIdentity=false){
+  const make=(variant,textureOnly)=>{
+    const rows=sampleRows(variant);
+    return '['+(textureOnly?rows.slice(0,2):rows).map(([name,body])=>scan(name,body,'')).join(',')+']';
+  };
+  const edit=keepIdentity?'move':'loss';
+  return compareMerge(make('baseline',true),make('baseline',false),make(edit,true),make(edit,false));
+}
+export function plainMerge(r){
+  const lines=['GuidTrail  |  Merge preview'+(r.git?'':' (example)')];
+  if(r.git)lines.push('  base '+r.git.base+'\n  left '+r.git.left+'\n  right '+r.git.right+'\n  tree '+r.git.tree);
+  for(const name of ['left','right']){
+    const v=r[name];
+    lines.push('  '+name+' vs base: '+v.errors+' error(s), '+v.warnings+' warning(s), '+v.outside+' outside');
+  }
+  lines.push(r.attribution_complete?r.cross_count+' proven cross-branch loss(es)':
+    'Incomplete evidence. Cross-branch attribution skipped. Review all four snapshots.');
+  for(const p of r.crossings){
+    const e=p.issue;
+    lines.push('  '+p.reference_side+' added '+p.reference.file+':'+p.reference.line+' -> '+p.target,
+      '  '+p.changed_side+' removed '+(e.code==='lost-guid'?'GUID '+e.guid:'fileID '+e.file_id)+
+      ' | merged '+e.file+':'+e.line+' ('+e.code+')');
+  }
+  if(r.omitted)lines.push('Additional crossings omitted: '+r.omitted);
+  return lines.join('\n')+'\n\nFull merged snapshot vs base\n'+plain(r.merged);
 }
 export function example(kind){
   if(!['move','loss','duplicate','object'].includes(kind))throw Error('unknown-example');

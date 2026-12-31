@@ -1,6 +1,6 @@
 ///|
 #derive(ToJson)
-priv struct Event {
+pub struct Event {
   level : String
   code : String
   file : String
@@ -16,7 +16,7 @@ priv struct Event {
 
 ///|
 #derive(ToJson)
-priv struct Site {
+pub struct Site {
   file : String
   line : Int32
 }

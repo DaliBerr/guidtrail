@@ -1,6 +1,6 @@
 ///|
 #derive(ToJson)
-priv struct Summary {
+pub struct Summary {
   assets : Int32
   metadata : Int32
   objects : Int32
@@ -21,7 +21,7 @@ priv struct Summary {
 
 ///|
 #derive(ToJson)
-priv struct Report {
+pub struct Report {
   schema : String
   compared : Bool
   summary : Summary
@@ -47,6 +47,24 @@ fn compare_rows(
 ) -> Report {
   let scratch : Array[Event] = []
   let before = catalog(if compared { old } else { [] }, scratch)
+  let review = inspect_against(before, next, compared)
+  finish_review(before, review, compared)
+}
+
+///|
+/// Keep all diagnostics until branch attribution and error grouping finish.
+priv struct Review {
+  scope : Catalog
+  graph : Graph
+  events : Array[Event]
+}
+
+///|
+fn inspect_against(
+  before : Catalog,
+  next : Array[Fact],
+  compared : Bool,
+) -> Review {
   let events : Array[Event] = []
   let after = catalog(next, events)
   if compared {
@@ -63,6 +81,12 @@ fn compare_rows(
     }
   }
   let graph = connect(before, after, events)
+  { scope: after, graph, events, }
+}
+
+///|
+fn finish_review(before : Catalog, review : Review, compared : Bool) -> Report {
+  let { scope: after, graph, events, } = review
   let mut errors = 0
   let mut warnings = 0
   let mut notes = 0
